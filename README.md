@@ -23,7 +23,7 @@ The enhanced graph will be saved in file named data.
 In the second stage, TAGB performs robust graph learning on the enhanced graph, leveraging granular ball consistency and noise-aware supervision to mitigate label noise.
 Example command:
 ``` bash
-python train.py \
+python train4trainer.py \
   --dataset_name Cora \
   --noise_type sym \
   --noise_rate 0.4 \
@@ -35,6 +35,7 @@ python train.py \
   --alpha 0.4 \
   --device cuda:0
 ```
+The log file will save in file named log.
 # Supported Datasets
 TAGB supports five commonly used benchmark graph datasets:
 - Cora
