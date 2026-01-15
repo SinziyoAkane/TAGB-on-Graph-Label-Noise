@@ -35,3 +35,11 @@ python train.py \
   --alpha 0.4 \
   --device cuda:0
 ```
+# Supported Datasets
+TAGB supports five commonly used benchmark graph datasets:
+### Cora
+### CiteSeer
+### PubMed
+### Coauthor-CS
+### DBLP
+All datasets can be automatically downloaded and processed by the provided scripts.
