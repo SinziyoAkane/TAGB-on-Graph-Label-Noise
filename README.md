@@ -42,4 +42,5 @@ TAGB supports five commonly used benchmark graph datasets:
 - PubMed
 - Coauthor-CS
 - DBLP
+
 All datasets can be automatically downloaded and processed by the provided scripts.
