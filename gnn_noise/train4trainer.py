@@ -30,8 +30,6 @@ def get_unique_logfile(args):
 if __name__ == '__main__':
     args = parse_args()
 
-    # 日志
-    # 清理已有 handlers
     root_logger = logging.getLogger()
     for h in root_logger.handlers:
         root_logger.removeHandler(h)
@@ -60,7 +58,6 @@ if __name__ == '__main__':
     features_ori = features_ori.toarray()
     idx_train, idx_val, idx_test = data.idx_train, data.idx_val, data.idx_test
 
-    # 加载优化图
     update_graph = ('./data/' + args.dataset_name + '/update_' + args.dataset_name
                     + '_hidden=' + str(args.hidden) + '_n=' + str(args.num_pos) + str(args.num_neg)
                     + '_minsynonyms=' + str(args.min_synonyms) + '_t=' + str(args.t_low) + '_' + str(
@@ -88,9 +85,4 @@ if __name__ == '__main__':
     trainer = Trainer(update_model=update_model, detect_model=detect_model, features=features, edge_index=edge_index,
                       edge_weight=edge_weight, labels=labels, idx_train=idx_train, idx_val=idx_val, idx_test=idx_test,
                       device=args.device)
-    # 训练
     trainer.fit()
-
-    save_path = args.dataset_name + "_after_train_nodes.pdf"
-    f = trainer.update_model(features, edge_index, edge_weight)
-    visualize_nodes_cuda_auto(f, true_label, method='tsne', save_path=save_path)
