@@ -6,6 +6,7 @@ TAGB consists of two sequential stages: graph topology–attribute enhancement a
 In the first stage, TAGB applies the topology–attribute enhancement module to refine the original graph structure and node features based on granular ball representations.
 This stage produces an enhanced graph that serves as the input for robust training.
 Example command:
+``` bash
 python train.py \
   --dataset_name Cora \
   --min_synonyms 50 \
@@ -16,10 +17,12 @@ python train.py \
   --t_low 0.003 \
   --t_high 0.01 \
   --device cuda:0
+```
 The enhanced graph will be saved in file named data.
 # Stage 2: Robust Training
 In the second stage, TAGB performs robust graph learning on the enhanced graph, leveraging granular ball consistency and noise-aware supervision to mitigate label noise.
 Example command:
+``` bash
 python train.py \
   --dataset_name Cora \
   --noise_type sym \
@@ -31,3 +34,4 @@ python train.py \
   --hops 2 \
   --alpha 0.4 \
   --device cuda:0
+```
