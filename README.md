@@ -37,9 +37,9 @@ python train.py \
 ```
 # Supported Datasets
 TAGB supports five commonly used benchmark graph datasets:
-### Cora
-### CiteSeer
-### PubMed
-### Coauthor-CS
-### DBLP
+- Cora
+- CiteSeer
+- PubMed
+- Coauthor-CS
+- DBLP
 All datasets can be automatically downloaded and processed by the provided scripts.
