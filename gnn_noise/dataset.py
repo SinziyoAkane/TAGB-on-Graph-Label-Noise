@@ -35,6 +35,8 @@ class MyDataset:
 
         assert self.name in ['cora', 'citeseer', 'pubmed', 'wikics', 'coauthor_cs', 'dblp'], \
             "只支持 cora/citeseer/pubmed/wikics/coauthor_cs"
+        assert args.noise_ratio <= 0.6, \
+            f"sim_threshold must be <= 0.6, but got {args.sim_threshold}"
 
         self.data_file = osp.join(self.root, self.name, f"{self.name}.npz")
         # self.data_file = osp.join(self.root, f'{self.name}.npz')
@@ -298,6 +300,8 @@ class MyDataset:
             noise_type: 'sym' 或 'asym'
             mapping: dict，非对称噪声的自定义映射，例如 {0:1, 1:2, 2:0}
         """
+        assert args.sim_threshold <= 0.6, \
+            f"sim_threshold must be <= 0.6, but got {args.sim_threshold}"
         if args.noise_type == "asym":
             if args.dataset_name == "cora":
                 mapping = {
