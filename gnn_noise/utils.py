@@ -1119,6 +1119,11 @@ def visualize_highest_confidence_ball(nested_list, features, labels, edge_index,
     plt.show()
     return top_indices
 
+def float_type(x):
+    x = float(x)
+    if x > 0.6:
+        raise argparse.ArgumentTypeError("sim_threshold must be <= 0.6")
+    return x
 
 import torch
 import numpy as np
