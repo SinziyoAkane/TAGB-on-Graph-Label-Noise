@@ -133,6 +133,15 @@ class Trainer:
         logging.info("=================Warm up model end==========================")
         print("===========================预热模型结束================================")
 
+
+        balls_file = ('./data/' + args.dataset_name + '/balls_' + args.dataset_name
+                      + '_hidden=' + str(args.hidden) + '_n=' + str(args.num_pos) + str(args.num_neg)
+                      + '_minsynonyms=' + str(args.min_synonyms) + '.npz')
+        ball_data = np.load(balls_file, allow_pickle=True)  # 如果有 object 类型必须加 allow_pickle=True
+        results = ball_data["results"]
+
+        print(f"From {balls_file} load balls data")
+        logging.info(f"from {balls_file} load balls data")
         logging.info("============================Train model=============================")
         print("===========================训练模型================================")
 
@@ -150,9 +159,14 @@ class Trainer:
                 logging.info(f"*************"
                              f"Record iterative changes in update train datasets and detect nodes*************")
                 update_predict_label, hidden_features = self.update_model.forward(self.features, self.edge_index, self.edge_weight)
-                results, centers = HyperBallCluster.main(hidden_features, args.min_synonyms)
 
-                GB_predict = match_nodes_to_predictions_fast(results, features=hidden_features,
+                # latest version
+                # results, centers = HyperBallCluster.main(hidden_features, args.min_synonyms)
+
+                # GB_predict = match_nodes_to_predictions_fast(results, features=hidden_features,
+                #                                              predict_label=update_predict_label)
+
+                GB_predict = match_nodes_to_predictions(results, features=self.features,
                                                              predict_label=update_predict_label)
 
 
