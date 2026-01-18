@@ -70,7 +70,7 @@ if __name__ == '__main__':
 
     # visualize_node_embeddings_labeled(h, adj, labels, center_idx=idx_train, title="My GNN Embedding Nodes", draw_edges=True)
 
-    # 粒球聚类
+
     results, centers = HyperBallCluster.main(update_features, args.min_synonyms)
     center_list, radii_list = HyperBallCluster.compute_ball_radii(results, centers)
     # .data/cora/balls_cora_hidden=64_n=55_minsynonyms=50.npz
@@ -111,5 +111,6 @@ if __name__ == '__main__':
         logging.info(f"Update graph save in {save_update_graph}")
 
     a, b, c = load_graph_npz("./data/cora/update_cora.npz", device='cpu')
+
 
 
