@@ -9,7 +9,6 @@ import scipy.sparse as sp
 from deeprobust.graph.defense import GCN
 
 
-# 你也可以自定义GCN，但这里直接用deeprobust内置GCN
 class GCNModel(nn.Module):
     def __init__(self, nfeat, nhid, nclass, dropout):
         super(GCNModel, self).__init__()
@@ -26,12 +25,6 @@ class GCNModel(nn.Module):
 
 
 class MyGCN(nn.Module):
-    """
-        与 deeprobust.graph.defense.GCN 对齐的 PyG 版实现。
-        结构：
-            GCNConv -> ReLU -> Dropout -> GCNConv
-        """
-
     def __init__(self, nfeat, nhid, nclass, dropout=0.5, with_relu=True, device='cpu'):
         super(MyGCN, self).__init__()
         self.gc1 = GCNConv(nfeat, nhid, add_self_loops=True)
@@ -51,15 +44,11 @@ class MyGCN(nn.Module):
 
     def fit(self, features, adj, labels, idx_train, idx_val=None,
             lr=0.01, weight_decay=5e-4, epochs=200, verbose=True):
-        """
-        与 deeprobust.GCN.fit 对齐的训练接口
-        """
 
-        # adj 转换为 PyG 所需的 edge_index, edge_weight
+
         edge_index, edge_weight = from_scipy_sparse_matrix(adj)
         edge_index, edge_weight = edge_index.to(self.device), edge_weight.to(torch.float32).to(self.device)
 
-        # feature 转换为 dense tensor
         if sp.issparse(features):
             features = torch.FloatTensor(features.toarray())
         else:
@@ -83,7 +72,6 @@ class MyGCN(nn.Module):
             loss_train.backward()
             optimizer.step()
 
-            # 验证集早停逻辑
             if idx_val is not None:
                 self.eval()
                 with torch.no_grad():
@@ -96,7 +84,6 @@ class MyGCN(nn.Module):
             if verbose and epoch % 10 == 0:
                 print(f"Epoch {epoch:03d} | Train Loss: {loss_train.item():.4f}")
 
-        # 恢复最优模型参数
         if best_state:
             self.load_state_dict(best_state)
 
@@ -125,3 +112,4 @@ class MyGCN(nn.Module):
         correct = preds.eq(labels).double()
         correct = correct.sum()
         return correct / len(labels)
+
