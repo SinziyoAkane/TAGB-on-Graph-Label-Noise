@@ -44,9 +44,7 @@ class Trainer:
         warm_best_epoch = 0
         warm_best_state_dict = None
 
-        # 预热噪声检测模型和标签更新模型
         logging.info("=================Warm up model==========================")
-        print("===========================预热模型================================")
         for epoch in range(1, args.warm_epochs + 1):
 
             self.update_model.train()
@@ -65,7 +63,6 @@ class Trainer:
             detect_loss.backward()
             self.detect_optimizer.step()
 
-            # ====== 验证集评估 ======
             self.update_model.eval()
             self.detect_model.eval()
             with torch.no_grad():
@@ -122,7 +119,6 @@ class Trainer:
         logging.info(f"Best Val Acc: {warm_best_val_acc:.4f} | Corresponding Test Acc: {warm_best_test_acc:.4f} | "
                      f"Global Acc: {global_best_test_acc:.4f}")
 
-        # ====== 恢复到最优模型 ======
         if warm_best_state_dict is not None:
             self.update_model.load_state_dict(warm_best_state_dict["update_model"])
             self.detect_model.load_state_dict(warm_best_state_dict["detect_model"])
@@ -132,36 +128,18 @@ class Trainer:
                 f"Warm-up ended at epoch {warm_best_epoch}, restored best model (Val Acc = {warm_best_val_acc:.4f})")
 
         logging.info("=================Warm up model end==========================")
-        print("===========================预热模型结束================================")
-
-        # 预热后的第一次更新数据集
-        # code:执行标签更新模型 得到 高置信度的节点的标签idx和其软标签/硬标签 返回 update:【（idx, label）, (idx, label), ..., (idx, label)】
-        # 加载聚类好的粒球数据
         balls_file = ('./data/' + args.dataset_name + '/balls_' + args.dataset_name
                       + '_hidden=' + str(args.hidden) + '_n=' + str(args.num_pos) + str(args.num_neg)
                       + '_minsynonyms=' + str(args.min_synonyms) + '.npz')
-        ball_data = np.load(balls_file, allow_pickle=True)  # 如果有 object 类型必须加 allow_pickle=True
+        ball_data = np.load(balls_file, allow_pickle=True)
         results = ball_data["results"]
 
         print(f"From {balls_file} load balls data")
         logging.info(f"from {balls_file} load balls data")
 
-        # update_predict_label = self.update_model.forward(self.features, self.edge_index, self.edge_weight)
-        # update_features = self.features.detach().cpu().numpy()
-        # update_predict_label = update_predict_label.detach().cpu().numpy()
-        #
-        # GB_predict = match_nodes_to_predictions(results, features=update_features, predict_label=update_predict_label)
-        # update_nodes = analyze_consistency(GB_predict)
-        #
-        # # code:执行噪声检测模型 得到 噪声节点idx 返回detect:【idx1, idx2, ..., idxn】 先试一下直接去标签 也可以用预测的伪标签
-        # detect_predict_label = self.update_model.forward(self.features, self.edge_index, self.edge_weight)
-        # res = get_multi_hop_neighbors_batch(self.features, self.edge_index, self.idx_train, hops=2, sim=True, sim_threshold=0.6)
-        # noise_nodes, _ = detect_noise_nodes(detect_predict_label, self.labels, res, n=5, m=0.8)
-        # # code:更新数据集 idx_train-噪声节点idx, 然后 idx_train+高置信度idx，但加上的idx从返回的update里面取标签
-        # clean_train_idx, pseudo_idx, label = update_training_set(self.idx_train, self.labels, update_nodes, noise_nodes)
-        # code:训练n个epoch，然后重复执行更新和识别策略
+
         logging.info("============================Train model=============================")
-        print("===========================训练模型================================")
+       
 
         # Formal train accuracy
         best_test_acc = 0
@@ -185,26 +163,19 @@ class Trainer:
                 update_nodes = analyze_consistency(GB_predict, threshold=threshold)
                 logging.info(f"Add {len(update_nodes)} nodes into train datasets.(include original train nodes)")
 
-                # =====================================
-                # code:执行噪声检测模型 得到 噪声节点idx 返回detect:【idx1, idx2, ..., idxn】 先试一下直接去标签 也可以用预测的伪标签
-                # detect_predict_label = self.update_model.forward(self.features, self.edge_index, self.edge_weight)
-                # # 识别噪声节点 是只实现原本得idx-train里面得节点还是说在每次更新标签节点后再识别一下
-                # # return [(idx, neighbor1, neighbor2,...), (idx, neighbor1, neighbor2,...), ...]
-                # res = get_multi_hop_neighbors_batch(self.features, self.edge_index, self.idx_train, hops=2, sim=True,
-                #                                     sim_threshold=0.6)
-                # # return [idx1, idx2, ...] [label1, label2, ...]
-                # noise_nodes, _ = detect_noise_nodes(detect_predict_label, self.labels, res, n=5, m=0.8)
-                # logging.info(f"Detect {len(noise_nodes)} nodes in train datasets")
-                noise_nodes = []
+                =====================================
+                detect_predict_label = self.update_model.forward(self.features, self.edge_index, self.edge_weight)
+                # return [(idx, neighbor1, neighbor2,...), (idx, neighbor1, neighbor2,...), ...]
+                res = get_multi_hop_neighbors_batch(self.features, self.edge_index, self.idx_train, hops=2, sim=True,
+                                                    sim_threshold=0.6)
+                # return [idx1, idx2, ...] [label1, label2, ...]
+                noise_nodes, _ = detect_noise_nodes(detect_predict_label, self.labels, res, n=5, m=0.8)
+                logging.info(f"Detect {len(noise_nodes)} nodes in train datasets")
                 #  ==============================================
 
-                # code:更新数据集 idx_train-噪声节点idx, 然后 idx_train+高置信度idx，但加上的idx从返回的update里面取标签
-                # 最开始的版本 没有下面这句，是每次都从固定的idx_train里面添加节点，下面这句的意思就是 每次迭代的增加，在上一次增加的idx里面继续增加,
-                # 可能效果会好？  不一定，因为每次添加都会有误差，可能会造成误差累积
                 # return clean_train_idx, pseudo_idx [idx1,idx2, ...], [idx'1, idx'2, ...], clean_label更新后得label
                 clean_train_idx, pseudo_idx, clean_label \
                     = update_training_set(clean_train_idx, self.labels, update_nodes, noise_nodes)
-                # 最开始的
                 # clean_train_idx, pseudo_idx, label = update_training_set(self.idx_train, self.labels, update_nodes,
                 #                                                          noise_nodes)
                 logging.info(f"*************Record end*************")
@@ -225,7 +196,6 @@ class Trainer:
             detect_loss.backward()
             self.detect_optimizer.step()
 
-            # ====== 验证集评估 ======
             self.update_model.eval()
             self.detect_model.eval()
             with torch.no_grad():
@@ -274,20 +244,16 @@ class Trainer:
             self.get_unique_weightfile(best_state_dict)
 
         logging.info("============================train model end=============================")
-        print("===========================训练模型结束================================")
 
         # return best_test_acc
 
     def get_unique_weightfile(self, best_state_dict):
-        # 权重保存目录
         weight_dir = f'./weight/train/{args.dataset_name}'
         os.makedirs(weight_dir, exist_ok=True)
 
-        # 不变的权重文件名部分
         base_name = (f'noise_type={args.noise_type}_noise_ratio={args.noise_ratio}_hidden={args.hidden}_n={args.num_pos}{args.num_neg}'
                      f'_minsynonyms={args.min_synonyms}_t={args.t_low}_{args.t_high}.pth')
 
-        # 从 1 开始查找可用编号
         i = 1
         while True:
             weight_file = os.path.join(weight_dir, f'{i}-{base_name}')
@@ -295,7 +261,6 @@ class Trainer:
                 break
             i += 1
 
-        # 保存模型权重
         torch.save(best_state_dict, weight_file)
         print(f"Model weight has been saved in: {weight_file}")
         logging.info(f"Model weight has been saved in: {weight_file}")
@@ -305,4 +270,5 @@ class Trainer:
     def accuracy(output, labels):
         preds = output.max(1)[1].type_as(labels)
         correct = preds.eq(labels).double()
+
         return correct.sum() / len(labels)
