@@ -1,9 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-Created on Mon October 16 16:48:35 2023
 
-@author: PTH
-"""
 from scipy.spatial.distance import pdist, squareform
 from sklearn.preprocessing import StandardScaler, MinMaxScaler
 import numpy as np
@@ -138,7 +134,6 @@ def spilt_ball(data):
         #     if int(data[i][0]) in ball2_index:
         #         count += 1
         #         ball1 = np.append(ball1, [data[i]], axis=0)
-        # 用元组来比较样本内容（防止浮点精度误差）
         ball1_set = {tuple(x) for x in ball1}
         ball2_set = {tuple(x) for x in ball2}
 
@@ -259,22 +254,6 @@ def main(data, min_synonyms):
 
 
 def compute_ball_radii(result, centers, mode='mean', metric='cosine'):
-    """
-    计算每个粒球中心的半径
-
-    参数：
-        result: list[np.ndarray]
-            每个元素是一个粒球的数据，形状 [num_samples_i, feature_dim+1]
-        centers: np.ndarray
-            每个元素为 [ball_id, feature1, feature2, ...]
-        mode: str, 'mean' 或 'max'
-            决定半径计算方式
-        metric: str, 'euclidean' 或 'cosine'
-            距离度量方式，默认为 'cosine'
-
-    返回：
-        np.ndarray，形状 [num_balls, 2]，每行是 [ball_id, radius]
-    """
     radii_list = []
     center_list = []
 
@@ -284,17 +263,15 @@ def compute_ball_radii(result, centers, mode='mean', metric='cosine'):
         ball_data = result[ball_id][:, 1:]
 
         if metric == 'euclidean':
-            # 欧式距离
             distances = np.linalg.norm(ball_data - center_vec, axis=1)
         elif metric == 'cosine':
-            # 余弦距离：1 - cos(θ)
             dot_products = np.dot(ball_data, center_vec)
             norms = np.linalg.norm(ball_data, axis=1) * np.linalg.norm(center_vec)
             distances = 1 - (dot_products / (norms + 1e-8))
         else:
             raise ValueError("metric must be 'euclidean' or 'cosine'")
 
-        # 半径
+
         if mode == 'mean':
             radius = np.mean(distances)
         elif mode == 'max':
@@ -306,3 +283,4 @@ def compute_ball_radii(result, centers, mode='mean', metric='cosine'):
         center_list.append(center_vec)
 
     return center_list, radii_list
+
