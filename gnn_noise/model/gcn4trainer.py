@@ -47,7 +47,7 @@ class Trainer:
         warm_best_state_dict = None
 
         logging.info("=================Warm up model==========================")
-        print("===========================预热模型================================")
+       
         for epoch in range(1, args.warm_epochs + 1):
 
             self.update_model.train()
@@ -66,7 +66,7 @@ class Trainer:
             detect_loss.backward()
             self.detect_optimizer.step()
 
-            # ====== 验证集评估 ======
+        
             self.update_model.eval()
             self.detect_model.eval()
             with torch.no_grad():
@@ -123,7 +123,7 @@ class Trainer:
         logging.info(f"Best Val Acc: {warm_best_val_acc:.4f} | Corresponding Test Acc: {warm_best_test_acc:.4f} | "
                      f"Global Acc: {global_best_test_acc:.4f}")
 
-        # ====== 恢复到最优模型 ======
+    
         if warm_best_state_dict is not None:
             self.update_model.load_state_dict(warm_best_state_dict["update_model"])
             self.detect_model.load_state_dict(warm_best_state_dict["detect_model"])
@@ -131,20 +131,18 @@ class Trainer:
                 f"Warm-up ended at epoch {warm_best_epoch}, restored best model (Val Acc = {warm_best_val_acc:.4f})")
 
         logging.info("=================Warm up model end==========================")
-        print("===========================预热模型结束================================")
-
+     
 
         balls_file = ('./data/' + args.dataset_name + '/balls_' + args.dataset_name
                       + '_hidden=' + str(args.hidden) + '_n=' + str(args.num_pos) + str(args.num_neg)
                       + '_minsynonyms=' + str(args.min_synonyms) + '.npz')
-        ball_data = np.load(balls_file, allow_pickle=True)  # 如果有 object 类型必须加 allow_pickle=True
+        ball_data = np.load(balls_file, allow_pickle=True)
         results = ball_data["results"]
 
         print(f"From {balls_file} load balls data")
         logging.info(f"from {balls_file} load balls data")
         logging.info("============================Train model=============================")
-        print("===========================训练模型================================")
-
+    
         # Formal train accuracy
         best_test_acc = 0
         best_state_dict = None
@@ -163,7 +161,7 @@ class Trainer:
                 # latest version
                 # results, centers = HyperBallCluster.main(hidden_features, args.min_synonyms)
 
-                # GB_predict = match_nodes_to_predictions_fast(results, features=hidden_features,
+                # GB_predict = match_nodes_to_predictions(results, features=hidden_features,
                 #                                              predict_label=update_predict_label)
 
                 GB_predict = match_nodes_to_predictions(results, features=self.features,
@@ -206,7 +204,7 @@ class Trainer:
             update_loss.backward()
             self.update_optimizer.step()
 
-            # ====== 验证集评估 ======
+       
             self.update_model.eval()
             with torch.no_grad():
                 update_out, _ = self.update_model.forward(self.features, self.edge_index, self.edge_weight)
@@ -245,21 +243,18 @@ class Trainer:
             self.get_unique_weightfile(best_state_dict)
 
         logging.info("============================train model end=============================")
-        print("===========================训练模型结束================================")
+    
 
         # return best_test_acc
 
     def get_unique_weightfile(self, best_state_dict):
-        # 权重保存目录
         weight_dir = f'./weight/train/{args.dataset_name}'
         os.makedirs(weight_dir, exist_ok=True)
 
-        # 不变的权重文件名部分
         base_name = (
             f'noise_type={args.noise_type}_noise_ratio={args.noise_ratio}_hidden={args.hidden}_n={args.num_pos}{args.num_neg}'
             f'_minsynonyms={args.min_synonyms}_t={args.t_low}_{args.t_high}.pth')
 
-        # 从 1 开始查找可用编号
         i = 1
         while True:
             weight_file = os.path.join(weight_dir, f'{i}-{base_name}')
@@ -267,7 +262,6 @@ class Trainer:
                 break
             i += 1
 
-        # 保存模型权重
         torch.save(best_state_dict, weight_file)
         print(f"Model weight has been saved in: {weight_file}")
         logging.info(f"Model weight has been saved in: {weight_file}")
@@ -278,3 +272,4 @@ class Trainer:
         preds = output.max(1)[1].type_as(labels)
         correct = preds.eq(labels).double()
         return correct.sum() / len(labels)
+
