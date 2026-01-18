@@ -109,7 +109,7 @@ def reconstruct_large_graph(
     dist = 1 - cos_sim  # [n, c]
 
 
-    mask = dist <= radii  # 广播比较, [n, c]
+    mask = dist <= radii
 
 
     src_nodes, center_nodes = torch.nonzero(mask, as_tuple=True)
@@ -485,3 +485,4 @@ def update_training_set(train_idx, label, update_nodes, noise_nodes):
     clean_train_idx = np.concatenate([clean_train_idx, pseudo_idx])
 
     return clean_train_idx, pseudo_idx, label
+
