@@ -79,7 +79,7 @@ if __name__ == '__main__':
                   + '_minsynonyms=' + str(args.min_synonyms) + '.npz')
     np.savez(
         balls_file,
-        results=np.array(results, dtype=object),  # 存列表要用 dtype=object
+        results=np.array(results, dtype=object),
         center_list=np.array(center_list, dtype=object),
         radii_list=np.array(radii_list)
     )
@@ -111,6 +111,7 @@ if __name__ == '__main__':
         logging.info(f"Update graph save in {save_update_graph}")
 
     a, b, c = load_graph_npz("./data/cora/update_cora.npz", device='cpu')
+
 
 
 
