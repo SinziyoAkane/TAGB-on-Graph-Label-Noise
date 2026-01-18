@@ -74,11 +74,12 @@ def neighbor_pull_loss_cosine(h, pos_pairs, neg_pairs=None, margin=0.3):
         j_neg = torch.tensor([j for _, j in neg_pairs], device=device)
         hi_neg, hj_neg = h[i_neg], h[j_neg]
         cos_neg = F.cosine_similarity(hi_neg, hj_neg, dim=1)
-        loss_neg = F.relu(cos_neg - margin).mean()  # 超过 margin 的惩罚
+        loss_neg = F.relu(cos_neg - margin).mean()
     else:
         loss_neg = torch.tensor(0.0, device=device)
 
 
     loss = loss_pos + loss_neg
     return loss
+
 
