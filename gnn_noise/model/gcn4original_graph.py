@@ -17,11 +17,7 @@ args = parse_args()
 
 
 class GCNEncoder(nn.Module):
-    """
-        与 deeprobust.graph.defense.GCN 对齐的 PyG 版实现。
-        结构：
-            GCNConv -> ReLU -> Dropout -> GCNConv
-        """
+
 
     def __init__(self, nfeat, nhid, dropout=0.5, with_relu=True, device='cpu'):
         super(GCNEncoder, self).__init__()
@@ -41,11 +37,10 @@ class GCNEncoder(nn.Module):
         return x
 
     def adjust_data(self, features, edge_index):
-        # adj 转换为 PyG 所需的 edge_index, edge_weight
         edge_index, edge_weight = from_scipy_sparse_matrix(edge_index)
         edge_index, edge_weight = edge_index.to(self.device), edge_weight.to(torch.float32).to(self.device)
 
-        # feature 转换为 dense tensor
+      
         if sp.issparse(features):
             features = torch.FloatTensor(features.toarray())
         else:
@@ -54,9 +49,7 @@ class GCNEncoder(nn.Module):
         return features, edge_index, edge_weight
 
     def fit(self, features, adj, lr=0.01, weight_decay=5e-4, epochs=50, verbose=True):
-        """
-        与 deeprobust.GCN.fit 对齐的训练接口
-        """
+  
 
         features, edge_index, edge_weight = self.adjust_data(features, adj)
 
@@ -67,9 +60,9 @@ class GCNEncoder(nn.Module):
             optimizer.zero_grad()
             output = self.forward(features, edge_index, edge_weight)
 
-            # 基于邻接矩阵采样正负样本对
+  
             pos_pairs, neg_pairs = self.sample_neighbors(adj, num_pos=5, num_neg=5)
-            # 损失
+
             loss_train = contrastive_loss(output, pos_pairs, neg_pairs, margin=0.4)
             loss_train.backward()
             optimizer.step()
@@ -79,10 +72,7 @@ class GCNEncoder(nn.Module):
 
 
 class Classify(nn.Module):
-    """
-    两层 MLP 分类头：
-        输入 -> Linear -> ReLU -> Dropout -> Linear -> 输出
-    """
+
     def __init__(self, nhid, nclass, hidden=16, dropout=0.5, device='cpu'):
         super(Classify, self).__init__()
         self.mlp = nn.Sequential(
@@ -99,10 +89,7 @@ class Classify(nn.Module):
 
 
 class GCN_Model(nn.Module):
-    """
-    整体 GCN 模型:
-        编码器 (GCNEncoder) + 分类头 (Classify)
-    """
+
 
     def __init__(self, nfeat, nhid, nclass, dropout=0.5, pretrained=False, device='cpu'):
         super(GCN_Model, self).__init__()
@@ -123,11 +110,11 @@ class GCN_Model(nn.Module):
         return out, z
 
     def adjust_data(self, features, edge_index, labels, idx_train, idx_val=None, idx_test=None):
-        # adj 转换为 PyG 所需的 edge_index, edge_weight
+
         edge_index, edge_weight = from_scipy_sparse_matrix(edge_index)
         edge_index, edge_weight = edge_index.to(self.device), edge_weight.to(torch.float32).to(self.device)
 
-        # feature 转换为 dense tensor
+
         if sp.issparse(features):
             features = torch.FloatTensor(features.toarray())
         else:
@@ -154,13 +141,7 @@ class GCN_Model(nn.Module):
             epochs=200,
             verbose=True,
     ):
-        """
-        模型训练接口：
-            features: 节点特征张量 [N, F]
-            edge_index: 图的边索引 [2, E]
-            labels: 节点标签张量 [N]
-            idx_train, idx_val, idx_test: 训练 / 验证 / 测试节点索引
-        """
+    
         features, edge_index, edge_weight, labels, idx_train, idx_val, idx_test = self.adjust_data(
             features=features,
             edge_index=edge_index,
@@ -186,7 +167,7 @@ class GCN_Model(nn.Module):
             loss_train.backward()
             optimizer.step()
 
-            # ====== 验证集评估 ======
+        
             self.eval()
             with torch.no_grad():
                 out, _ = self.forward(features, edge_index, edge_weight)
@@ -202,7 +183,7 @@ class GCN_Model(nn.Module):
                 else:
                     acc_test = 0.0
 
-            # ====== 保存最优模型 ======
+ 
             if idx_test is not None and acc_test > best_test_acc:
                 best_val_acc = acc_val
                 best_test_acc = acc_test
@@ -216,7 +197,6 @@ class GCN_Model(nn.Module):
                     f"Test Acc: {acc_test:.4f}"
                 )
 
-        # ====== 恢复最佳参数 ======
         # if best_state_dict is not None:
         #     weight_file = "./weight/" + args.dataset_name + "-original.pth"
         #     torch.save(best_state_dict, weight_file)
@@ -230,4 +210,5 @@ class GCN_Model(nn.Module):
     def accuracy(output, labels):
         preds = output.max(1)[1].type_as(labels)
         correct = preds.eq(labels).double()
+
         return correct.sum() / len(labels)
