@@ -14,16 +14,6 @@ args = parse_args()
 
 
 class MyDataset:
-    """
-    自定义图数据集加载类，行为与 deeprobust.graph.data.Dataset 等价。
-
-    功能：
-    - 下载数据集（cora/citeseer/pubmed）
-    - 加载邻接矩阵、特征矩阵、标签
-    - 最大连通子图处理
-    - 自定义训练/验证/测试比例
-    - 可为训练集添加标签噪声
-    """
 
     def __init__(self, root, name='cora', seed=42, val_size=0.1, test_size=0.8, noise_ratio=0.0):
         self.root = osp.expanduser(osp.normpath(root))
@@ -34,7 +24,7 @@ class MyDataset:
         self.noise_ratio = noise_ratio
 
         assert self.name in ['cora', 'citeseer', 'pubmed', 'wikics', 'coauthor_cs', 'dblp'], \
-            "只支持 cora/citeseer/pubmed/wikics/coauthor_cs"
+            "only cora/citeseer/pubmed/wikics/coauthor_cs"
         assert args.noise_ratio <= 0.6, \
             f"sim_threshold must be <= 0.6, but got {args.sim_threshold}"
 
@@ -64,29 +54,28 @@ class MyDataset:
             if self.noise_ratio > 0:
                 self.idx_noise = self.add_label_noise()
         else:
-            # 加载数据
             self.adj, self.features, self.labels = self.load_data()
-            # 划分训练/验证/测试集
+
             self.idx_train, self.idx_val, self.idx_test = self.train_val_test_split()
-            # 添加训练集噪声
+
             if self.noise_ratio > 0:
                 self.idx_noise = self.add_label_noise()
 
-    # ================= 数据加载 =================
+
     def load_data(self):
         if not osp.exists(self.data_file):
             self.download_npz()
 
         adj, features, labels = self._load_npz(self.data_file)
-        # 对邻接矩阵处理
+
         adj = adj + adj.T
         adj[adj > 1] = 1
-        # 最大连通子图
+
         lcc = self.largest_connected_components(adj)
         adj = adj[lcc][:, lcc]
         features = features[lcc]
         labels = labels[lcc]
-        # 去自环
+
         adj.setdiag(0)
         adj = adj.astype('float32').tocsr()
         adj.eliminate_zeros()
@@ -203,11 +192,11 @@ class MyDataset:
         with open(raw_file, "r") as f:
             data = json.load(f)
 
-        # 特征矩阵
+
         features = np.array(data["features"], dtype=np.float32)
         labels = np.array(data["labels"], dtype=np.int64)
 
-        # === 把 links 转成边列表 ===
+
         src_list, dst_list = [], []
         for i, nbrs in enumerate(data["links"]):
             for j in nbrs:
@@ -274,7 +263,7 @@ class MyDataset:
         print(f"Selecting {n_components} largest connected components")
         return nodes_to_keep
 
-    # ================= 数据集划分 =================
+
     def train_val_test_split(self):
         np.random.seed(self.seed)
         idx_train, idx_val, idx_test = [], [], []
@@ -290,16 +279,10 @@ class MyDataset:
             idx_test.extend(c_idx[n_train + n_val:])
         return np.array(idx_train), np.array(idx_val), np.array(idx_test)
 
-    # ================= 添加训练集标签噪声 =================
+
 
     def add_label_noise(self, mapping=None):
-        """
-        添加训练集标签噪声
 
-        参数:
-            noise_type: 'sym' 或 'asym'
-            mapping: dict，非对称噪声的自定义映射，例如 {0:1, 1:2, 2:0}
-        """
         assert args.sim_threshold <= 0.6, \
             f"sim_threshold must be <= 0.6, but got {args.sim_threshold}"
         if args.noise_type == "asym":
@@ -354,7 +337,7 @@ class MyDataset:
         classes = np.unique(self.labels)
 
         if args.noise_type == 'sym':
-            # 对称噪声（随机翻转为其他类别）
+
             for i in noisy_idx:
                 old_label = self.labels[i]
                 new_label = np.random.choice([c for c in classes if c != old_label])
@@ -362,9 +345,9 @@ class MyDataset:
             print(f"Added symmetric noise to {n_noisy} training labels (ratio={self.noise_ratio})")
 
         elif args.noise_type == 'asym':
-            # 非对称噪声（自定义映射）
+
             if mapping is None:
-                # 默认成对映射：i -> i+1, 最后一个类别 -> 第一个类别
+
                 mapping = {classes[i]: classes[(i + 1) % len(classes)] for i in range(len(classes))}
 
             for i in noisy_idx:
@@ -372,17 +355,13 @@ class MyDataset:
                 if old_label in mapping:
                     self.labels[i] = mapping[old_label]
                 else:
-                    # 如果没有映射则保持原标签
+
                     self.labels[i] = old_label
 
             print(f"Added asymmetric (pair-flip) noise to {n_noisy} training labels (ratio={self.noise_ratio})")
 
         elif args.noise_type == 'idn':
-            """
-            Instance-Dependent Noise (IDN)
-            基于模型预测的置信度，构造样本依赖噪声
-            """
-            # 1 用已有模型预测所有样本概率分布
+
             from torch.nn import functional as F
             from gnn_noise.utils import adjust_data
             model = build_model4idn_noise(self.features, self.labels)
@@ -392,17 +371,17 @@ class MyDataset:
                 logits, _ = model.forward(features, edge_index, edge_weight)
                 probs = torch.exp(logits).cpu().numpy()
 
-            # 2 计算每个样本的“困惑度” = 1 - 真实类的预测概率
+
             true_probs = probs[np.arange(len(self.labels)), self.labels]
             confusion = 1 - true_probs
 
-            # 3 根据困惑度决定哪些样本更容易加噪
+
             np.random.seed(self.seed)
             n_noisy = int(len(self.idx_train) * self.noise_ratio)
-            sorted_idx = np.argsort(-confusion[self.idx_train])  # 困惑高→优先加噪
+            sorted_idx = np.argsort(-confusion[self.idx_train]) 
             noisy_idx = sorted_idx[:n_noisy]
 
-            # 4 翻转标签为模型最容易混淆的类（概率第二大的类）
+
             new_labels = self.labels.copy()
             top2 = np.argsort(-probs, axis=1)[:, 1]
             for i in self.idx_train[noisy_idx]:
@@ -416,7 +395,7 @@ class MyDataset:
 
         return noisy_idx
 
-    # ================= 转换为 PyTorch tensor =================
+ 
     def to_torch(self):
         import torch
         features = torch.FloatTensor(self.features.todense())
@@ -439,28 +418,19 @@ class MyDataset:
         return f"{self.name}(nodes={self.features.shape[0]}, features={self.features.shape[1]}, classes={len(np.unique(self.labels))})"
 
 
-# 保存/加载自定义存储数据
+
 def save_graph_npz(filename, features, edge_index, edge_weight):
-    """
-    保存图数据到 npz 文件
-    features: [N, F] tensor
-    edge_index: [2, E] tensor
-    edge_weight: [E] tensor
-    """
+
     np.savez(
         filename,
         features=features.cpu().numpy(),
         edge_index=edge_index.cpu().numpy(),
         edge_weight=edge_weight.cpu().numpy()
     )
-    print(f"图数据已保存到 {filename}")
 
 
 def load_graph_npz(filename, device='cpu'):
-    """
-    从 npz 文件读取图数据
-    返回: features, edge_index, edge_weight (均为 torch.Tensor)
-    """
+
     data = np.load(filename)
     features = torch.tensor(data['features'], device=device, dtype=torch.float32)
     edge_index = torch.tensor(data['edge_index'], device=device, dtype=torch.long)
@@ -469,19 +439,10 @@ def load_graph_npz(filename, device='cpu'):
 
 
 def build_model4idn_noise(features, labels):
-    """
-    构造用于生成 Instance-Dependent 噪声的模型
 
-    参数:
-        features: 节点特征矩阵 (torch.Tensor)
-        labels: 节点标签 (torch.Tensor 或 np.ndarray)
-        weight_path: 已训练模型权重文件路径 (可选)
-    返回:
-        加载权重后的 GCN_Model 实例
-    """
     from model.gcn4original_graph import GCN_Model
 
-    # ===== 构建模型结构 =====
+
     model = GCN_Model(
         nfeat=features.shape[1],
         nhid=args.hidden,
@@ -490,7 +451,7 @@ def build_model4idn_noise(features, labels):
         device="cpu"
     )
 
-    # ===== 加载模型权重 =====
+
     weight_path = "./weight/" + args.dataset_name + "-original.pth"
     if weight_path is not None:
         state_dict = torch.load(weight_path, map_location=args.device)
@@ -500,3 +461,4 @@ def build_model4idn_noise(features, labels):
         print("Warning: weight_path not provided or file not found, using randomly initialized model.")
 
     return model
+
