@@ -173,7 +173,7 @@ class Trainer:
                 logging.info(f"Detect {len(noise_nodes)} nodes in train datasets")
                 #  ==============================================
 
-                # return clean_train_idx, pseudo_idx [idx1,idx2, ...], [idx'1, idx'2, ...], clean_label更新后得label
+                # return clean_train_idx, pseudo_idx [idx1,idx2, ...], [idx'1, idx'2, ...]
                 clean_train_idx, pseudo_idx, clean_label \
                     = update_training_set(clean_train_idx, self.labels, update_nodes, noise_nodes)
                 # clean_train_idx, pseudo_idx, label = update_training_set(self.idx_train, self.labels, update_nodes,
