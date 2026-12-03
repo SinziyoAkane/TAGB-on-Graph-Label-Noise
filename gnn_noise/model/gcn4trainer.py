@@ -221,7 +221,6 @@ class Trainer:
 
             if self.idx_test is not None and update_acc_test > best_test_acc:
                 best_test_acc = update_acc_test
-                best_state_dict = {k: v.clone() for k, v in self.update_model.state_dict().items()}
 
             if epoch % 2 == 0:
                 print(
@@ -239,13 +238,8 @@ class Trainer:
         print(f"In formal train stage: Best Test Acc: {best_test_acc:.4f}")
         logging.info(f"In formal train stage: Best Test Acc: {best_test_acc:.4f}")
 
-        if best_state_dict is not None:
-            self.get_unique_weightfile(best_state_dict)
-
         logging.info("============================train model end=============================")
     
-
-        # return best_test_acc
 
     def get_unique_weightfile(self, best_state_dict):
         weight_dir = f'./weight/train/{args.dataset_name}'
