@@ -2,7 +2,7 @@
 This is source code from paper TAGB, against to label noise in Graph yield. 
 
 # Full Paper
-The **Full paper of TAGB.pdf** in the document is the full content of the paper, including the experiments mentioned in the text, their setups, and theoretical proofs.
+This supplement provides detailed experimental settings, additional experimental results, complexity analysis, and theoretical proofs.
 
 TAGB consists of two sequential stages: graph topology–attribute enhancement and robust training.
 # Stage 1: Topology–Attribute Enhancement
