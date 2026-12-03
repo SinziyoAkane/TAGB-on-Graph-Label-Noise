@@ -41,10 +41,10 @@ python train4trainer.py \
 The log file will save in file named log.
 # Supported Datasets
 TAGB supports five commonly used benchmark graph datasets:
-- Cora
-- CiteSeer
-- PubMed
-- Coauthor-CS
-- DBLP
+- [Cora](https://linqs-data.soe.ucsc.edu/public/lbc/cora.tgz)
+- [CiteSeer](https://linqs-data.soe.ucsc.edu/public/lbc/citeseer.tgz)
+- [PubMed](https://linqs-data.soe.ucsc.edu/public/Pubmed-Diabetes.tgz)
+- [Coauthor-CS](https://github.com/shchur/gnn-benchmark/raw/master/data/npz/ms_academic%20cs.npz)
+- [DBLP](https://github.com/abojchevski/graph2gauss)
 
 All datasets can be automatically downloaded and processed by the provided scripts.
